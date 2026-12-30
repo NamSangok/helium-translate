@@ -697,11 +697,15 @@ class TranslatorViewModel(
             _uiState.update { it.copy(speakingTurnId = null) }
             return
         }
-        speechOutput.speak(
+        speechOutput.speakWithOptions(
             utteranceId = turnId,
             text = text,
             language = language,
             speechRate = current.settings.speechRate,
+            useGeminiNaturalVoice = current.settings.useGeminiNaturalVoice,
+            apiKey = current.settings.apiKey,
+            voice = current.settings.geminiVoice,
+            tone = current.settings.tone,
             onStarted = {
                 _uiState.update { it.copy(speakingTurnId = turnId) }
             },
@@ -713,6 +717,36 @@ class TranslatorViewModel(
             onError = { err ->
                 _uiState.update { it.copy(statusBanner = err, speakingTurnId = null) }
             },
+        )
+    }
+
+    fun previewVoice(
+        voice: com.helium.translate.model.GeminiVoicePreset,
+        useGeminiNaturalVoice: Boolean,
+        apiKey: String,
+        speechRate: Float,
+        tone: com.helium.translate.model.TranslationTone,
+    ) {
+        val previewLang = _uiState.value.topLanguage
+        val sampleText = when (previewLang) {
+            SupportedLanguage.KOREAN -> "안녕하세요! 자연스러운 제미나이 음성으로 통역해 드릴게요."
+            SupportedLanguage.ENGLISH -> "Hello! I'll translate your conversation with a natural voice."
+            SupportedLanguage.SPANISH -> "¡Hola! Traduciré tu conversación con una voz muy natural."
+            SupportedLanguage.JAPANESE -> "こんにちは！自然な声でリアルタイムに通訳します。"
+            SupportedLanguage.CHINESE -> "你好！我会用非常自然的声音为你实时翻译。"
+        }
+        speechOutput.speakWithOptions(
+            utteranceId = "voice_preview",
+            text = sampleText,
+            language = previewLang,
+            speechRate = speechRate,
+            useGeminiNaturalVoice = useGeminiNaturalVoice,
+            apiKey = apiKey,
+            voice = voice,
+            tone = tone,
+            onStarted = { _uiState.update { it.copy(speakingTurnId = "voice_preview") } },
+            onFinished = { _uiState.update { it.copy(speakingTurnId = null) } },
+            onError = { err -> _uiState.update { it.copy(statusBanner = err, speakingTurnId = null) } },
         )
     }
 

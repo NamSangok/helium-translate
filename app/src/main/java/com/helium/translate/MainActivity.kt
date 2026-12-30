@@ -7,11 +7,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.helium.translate.data.GeminiHeliumClient
 import com.helium.translate.data.GeminiLiveTranslateClient
+import com.helium.translate.data.GeminiTtsClient
 import com.helium.translate.data.LocalStorageRepository
 import com.helium.translate.data.SettingsRepository
 import com.helium.translate.ui.TranslatorScreen
 import com.helium.translate.ui.TranslatorViewModel
 import com.helium.translate.ui.theme.HeliumTranslateTheme
+import com.helium.translate.voice.HybridSpeechOutputManager
 import com.helium.translate.voice.LivePcmAudioEngine
 import com.helium.translate.voice.SpeechRecognitionManager
 import com.helium.translate.voice.TextToSpeechManager
@@ -27,7 +29,10 @@ class MainActivity : ComponentActivity() {
             settingsStore = SettingsRepository(appContext),
             archiveStore = LocalStorageRepository(appContext.filesDir),
             speechInput = SpeechRecognitionManager(appContext),
-            speechOutput = TextToSpeechManager(appContext),
+            speechOutput = HybridSpeechOutputManager(
+                deviceTts = TextToSpeechManager(appContext),
+                neuralTtsEngine = GeminiTtsClient(),
+            ),
             liveTranslateController = GeminiLiveTranslateClient(LivePcmAudioEngine()),
         )
 

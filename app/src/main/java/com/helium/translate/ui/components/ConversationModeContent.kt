@@ -596,13 +596,21 @@ private fun SpeakerMicButton(
         isPrimary -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.secondary
     }
+    val contentColor = when {
+        isListening -> MaterialTheme.colorScheme.onError
+        isPrimary -> MaterialTheme.colorScheme.onPrimary
+        else -> MaterialTheme.colorScheme.onSecondary
+    }
 
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = containerColor),
-        contentPadding = PaddingValues(vertical = 14.dp, horizontal = 10.dp),
-        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+        contentPadding = PaddingValues(vertical = 10.dp, horizontal = 10.dp),
+        modifier = modifier.height(52.dp),
     ) {
         Icon(
             imageVector = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,

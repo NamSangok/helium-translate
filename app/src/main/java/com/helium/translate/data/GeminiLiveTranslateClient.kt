@@ -109,6 +109,7 @@ class GeminiLiveTranslateClient(
                         val httpCode = response?.code
                         val message = when (httpCode) {
                             401, 403 -> "API 키 인증 실패 ($httpCode): Gemini API 키를 확인해주세요."
+                            402 -> "선불 크레딧이 소진되었습니다 (402). AI Studio(aistudio.google.com/billing)에서 크레딧을 충전하거나 무료 티어 키를 사용해주세요."
                             404 -> "Gemini Live Translate 모델을 찾을 수 없습니다 (404)."
                             else -> "Live 연결 오류: ${t.localizedMessage ?: "네트워크 연결 실패"}"
                         }

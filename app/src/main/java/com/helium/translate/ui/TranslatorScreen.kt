@@ -287,6 +287,8 @@ fun TranslatorScreen(
                             text = banner,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer,
+                            maxLines = 4,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         IconButton(
@@ -363,6 +365,7 @@ fun TranslatorScreen(
         SettingsBottomSheet(
             settings = state.settings,
             onDismiss = viewModel::dismissSettings,
+            onPreviewVoice = viewModel::previewVoice,
             onSave = viewModel::saveSettings,
         )
     }

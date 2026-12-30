@@ -5,7 +5,9 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import com.helium.translate.model.GeminiVoicePreset
 import com.helium.translate.model.SupportedLanguage
+import com.helium.translate.model.TranslationTone
 
 interface SpeechOutputController {
     fun speak(
@@ -17,6 +19,22 @@ interface SpeechOutputController {
         onFinished: () -> Unit,
         onError: (String) -> Unit,
     )
+
+    fun speakWithOptions(
+        utteranceId: String,
+        text: String,
+        language: SupportedLanguage,
+        speechRate: Float,
+        useGeminiNaturalVoice: Boolean,
+        apiKey: String,
+        voice: GeminiVoicePreset,
+        tone: TranslationTone,
+        onStarted: () -> Unit,
+        onFinished: () -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        speak(utteranceId, text, language, speechRate, onStarted, onFinished, onError)
+    }
 
     fun stop()
     fun release()

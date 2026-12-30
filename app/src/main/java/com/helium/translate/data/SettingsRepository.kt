@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.helium.translate.BuildConfig
+import com.helium.translate.model.GeminiVoicePreset
 import com.helium.translate.model.SupportedLanguage
 import com.helium.translate.model.TranslationTone
 import com.helium.translate.model.TranslatorSettings
@@ -33,6 +34,8 @@ class SettingsRepository(private val context: Context) : SettingsStore {
         TranslatorSettings(
             apiKey = storedKey.ifBlank { BuildConfig.GEMINI_API_KEY },
             autoSpeak = prefs[KEY_AUTO_SPEAK] ?: true,
+            useGeminiNaturalVoice = prefs[KEY_USE_GEMINI_VOICE] ?: true,
+            geminiVoice = GeminiVoicePreset.fromVoiceId(prefs[KEY_GEMINI_VOICE]),
             speechRate = prefs[KEY_SPEECH_RATE] ?: 1.0f,
             tone = TranslationTone.fromName(prefs[KEY_TONE]),
             keepContext = prefs[KEY_KEEP_CONTEXT] ?: true,
@@ -54,6 +57,8 @@ class SettingsRepository(private val context: Context) : SettingsStore {
         context.dataStore.edit { prefs ->
             prefs[KEY_API_KEY] = settings.apiKey.trim()
             prefs[KEY_AUTO_SPEAK] = settings.autoSpeak
+            prefs[KEY_USE_GEMINI_VOICE] = settings.useGeminiNaturalVoice
+            prefs[KEY_GEMINI_VOICE] = settings.geminiVoice.voiceId
             prefs[KEY_SPEECH_RATE] = settings.speechRate.coerceIn(0.6f, 1.5f)
             prefs[KEY_TONE] = settings.tone.name
             prefs[KEY_KEEP_CONTEXT] = settings.keepContext
@@ -73,6 +78,8 @@ class SettingsRepository(private val context: Context) : SettingsStore {
     companion object {
         private val KEY_API_KEY = stringPreferencesKey("gemini_api_key")
         private val KEY_AUTO_SPEAK = booleanPreferencesKey("auto_speak")
+        private val KEY_USE_GEMINI_VOICE = booleanPreferencesKey("use_gemini_natural_voice")
+        private val KEY_GEMINI_VOICE = stringPreferencesKey("gemini_voice_preset")
         private val KEY_SPEECH_RATE = floatPreferencesKey("speech_rate")
         private val KEY_TONE = stringPreferencesKey("translation_tone")
         private val KEY_KEEP_CONTEXT = booleanPreferencesKey("keep_context")

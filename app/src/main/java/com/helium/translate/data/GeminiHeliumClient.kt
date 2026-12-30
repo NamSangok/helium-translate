@@ -215,6 +215,7 @@ class GeminiHeliumClient(
         return when (code) {
             400 -> "요청 오류 (400): ${apiMessage ?: "입력 형식을 확인해주세요."}"
             401, 403 -> "API 키 인증 실패 ($code): Gemini API 키를 확인해주세요."
+            402 -> "선불 크레딧이 소진되었습니다 (402). AI Studio(aistudio.google.com/billing)에서 크레딧을 충전하거나 무료 티어 API 키를 사용해주세요."
             404 -> "모델 또는 엔드포인트를 찾을 수 없습니다 (404): ${apiMessage ?: model}"
             429 -> "요청 한도 초과 (429): 잠시 후 다시 시도해주세요."
             else -> "서버 오류 ($code): ${apiMessage ?: "잠시 후 다시 시도해주세요."}"

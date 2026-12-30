@@ -17,23 +17,45 @@ enum class AppMode {
 enum class TranslationTone(
     val koreanLabel: String,
     val promptInstruction: String,
+    val ttsStylePrompt: String,
 ) {
     NATURAL(
         koreanLabel = "자연스럽게",
         promptInstruction = "Use natural, idiomatic everyday conversational phrasing.",
+        ttsStylePrompt = "natural, warm, and conversational",
     ),
     POLITE(
         koreanLabel = "정중하게",
         promptInstruction = "Use polite, respectful, formal conversational register (e.g., 존댓말, usted, 丁寧語, 您).",
+        ttsStylePrompt = "polite, calm, clear, and respectful",
     ),
     CASUAL(
         koreanLabel = "친근하게",
         promptInstruction = "Use warm, friendly, casual conversational phrasing suitable for friends.",
+        ttsStylePrompt = "cheerful, friendly, and relaxed",
     );
 
     companion object {
         fun fromName(name: String?): TranslationTone =
             entries.firstOrNull { it.name == name } ?: NATURAL
+    }
+}
+
+enum class GeminiVoicePreset(
+    val voiceId: String,
+    val koreanLabel: String,
+    val description: String,
+) {
+    KORE("Kore", "Kore (또렷한 여성)", "자연스럽고 또렷한 표준 대화 음색"),
+    AOEDE("Aoede", "Aoede (부드러운 여성)", "따뜻하고 부드러운 친화적 음색"),
+    LEDA("Leda", "Leda (밝은 여성)", "밝고 생동감 있는 대화 음색"),
+    PUCK("Puck", "Puck (친근한 남성)", "경쾌하고 친근한 일상 대화 음색"),
+    CHARON("Charon", "Charon (차분한 남성)", "신뢰감 있는 차분한 중저음 음색"),
+    FOLA("Fola", "Fola (균형 잡힌 기본)", "Gemini 기본 대화용 자연 음색");
+
+    companion object {
+        fun fromVoiceId(id: String?): GeminiVoicePreset =
+            entries.firstOrNull { it.voiceId.equals(id, ignoreCase = true) } ?: KORE
     }
 }
 
@@ -117,6 +139,8 @@ data class FavoritePhrase(
 data class TranslatorSettings(
     val apiKey: String = "",
     val autoSpeak: Boolean = true,
+    val useGeminiNaturalVoice: Boolean = true,
+    val geminiVoice: GeminiVoicePreset = GeminiVoicePreset.KORE,
     val speechRate: Float = 1.0f,
     val tone: TranslationTone = TranslationTone.NATURAL,
     val keepContext: Boolean = true,

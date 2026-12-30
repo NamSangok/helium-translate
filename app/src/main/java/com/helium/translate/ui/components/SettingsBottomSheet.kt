@@ -2,15 +2,20 @@ package com.helium.translate.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -21,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -39,20 +45,32 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.helium.translate.BuildConfig
+import com.helium.translate.model.GeminiVoicePreset
 import com.helium.translate.model.TranslationTone
 import com.helium.translate.model.TranslatorSettings
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsBottomSheet(
     settings: TranslatorSettings,
     onDismiss: () -> Unit,
+    onPreviewVoice: (
+        voice: GeminiVoicePreset,
+        useGeminiNaturalVoice: Boolean,
+        apiKey: String,
+        speechRate: Float,
+        tone: TranslationTone,
+    ) -> Unit,
     onSave: (TranslatorSettings) -> Unit,
 ) {
     var apiKey by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
     var showKey by remember { mutableStateOf(false) }
     var autoSpeak by remember(settings.autoSpeak) { mutableStateOf(settings.autoSpeak) }
+    var useGeminiVoice by remember(settings.useGeminiNaturalVoice) {
+        mutableStateOf(settings.useGeminiNaturalVoice)
+    }
+    var selectedVoice by remember(settings.geminiVoice) { mutableStateOf(settings.geminiVoice) }
     var speechRate by remember(settings.speechRate) { mutableFloatStateOf(settings.speechRate) }
     var tone by remember(settings.tone) { mutableStateOf(settings.tone) }
     var keepContext by remember(settings.keepContext) { mutableStateOf(settings.keepContext) }
@@ -83,12 +101,12 @@ fun SettingsBottomSheet(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = "엔진 모델: ${BuildConfig.GEMINI_MODEL} + gemini-4-live-translate",
+                        text = "모델: ${BuildConfig.GEMINI_MODEL} · gemini-3.8-flash-lite-tts · gemini-4-live-translate",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "Interactions API (v1) SSE 스트리밍 + Live API (v1beta) 실시간 PCM 음성 통역",
+                        text = "SSE 실시간 번역 + Gemini 3.8 자연음성 스트리밍 TTS + Live PCM 통역",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -119,7 +137,7 @@ fun SettingsBottomSheet(
             HorizontalDivider()
 
             Text(
-                text = "번역 말투",
+                text = "번역 말투 (음성 억양에도 반영)",
                 style = MaterialTheme.typography.titleMedium,
             )
             Row(
@@ -139,7 +157,61 @@ fun SettingsBottomSheet(
             HorizontalDivider()
 
             SettingToggleRow(
-                title = "번역 완료 시 자동 음성 읽기 (TTS)",
+                title = "Gemini AI 자연음성 사용 (추천)",
+                subtitle = "기계음 대신 gemini-3.8-flash-lite-tts의 원어민급 자연스러운 목소리로 실시간 스트리밍 출력합니다. (오프라인 시 기기 TTS 자동 전환)",
+                checked = useGeminiVoice,
+                onCheckedChange = { useGeminiVoice = it },
+            )
+
+            if (useGeminiVoice) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "AI 목소리 선택",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        GeminiVoicePreset.entries.forEach { preset ->
+                            FilterChip(
+                                selected = selectedVoice == preset,
+                                onClick = { selectedVoice = preset },
+                                label = { Text(preset.koreanLabel) },
+                            )
+                        }
+                    }
+                    Text(
+                        text = selectedVoice.description,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            onPreviewVoice(
+                                selectedVoice,
+                                useGeminiVoice,
+                                apiKey.trim(),
+                                speechRate,
+                                tone,
+                            )
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("선택한 목소리 미리듣기")
+                    }
+                }
+            }
+
+            SettingToggleRow(
+                title = "번역 완료 시 자동 음성 읽기",
                 subtitle = "번역이 끝나면 대상 언어로 바로 읽어줍니다.",
                 checked = autoSpeak,
                 onCheckedChange = { autoSpeak = it },
@@ -164,6 +236,8 @@ fun SettingsBottomSheet(
                     steps = 8,
                 )
             }
+
+            HorizontalDivider()
 
             SettingToggleRow(
                 title = "대화 문맥 유지 (previous_interaction_id)",
@@ -201,6 +275,8 @@ fun SettingsBottomSheet(
                         TranslatorSettings(
                             apiKey = apiKey.trim(),
                             autoSpeak = autoSpeak,
+                            useGeminiNaturalVoice = useGeminiVoice,
+                            geminiVoice = selectedVoice,
                             speechRate = speechRate,
                             tone = tone,
                             keepContext = keepContext,
