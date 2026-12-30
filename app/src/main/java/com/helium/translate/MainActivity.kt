@@ -1,0 +1,41 @@
+package com.helium.translate
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.helium.translate.data.GeminiHeliumClient
+import com.helium.translate.data.GeminiLiveTranslateClient
+import com.helium.translate.data.LocalStorageRepository
+import com.helium.translate.data.SettingsRepository
+import com.helium.translate.ui.TranslatorScreen
+import com.helium.translate.ui.TranslatorViewModel
+import com.helium.translate.ui.theme.HeliumTranslateTheme
+import com.helium.translate.voice.LivePcmAudioEngine
+import com.helium.translate.voice.SpeechRecognitionManager
+import com.helium.translate.voice.TextToSpeechManager
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        val appContext = applicationContext
+        val viewModelFactory = TranslatorViewModel.Factory(
+            translationEngine = GeminiHeliumClient(),
+            settingsStore = SettingsRepository(appContext),
+            archiveStore = LocalStorageRepository(appContext.filesDir),
+            speechInput = SpeechRecognitionManager(appContext),
+            speechOutput = TextToSpeechManager(appContext),
+            liveTranslateController = GeminiLiveTranslateClient(LivePcmAudioEngine()),
+        )
+
+        setContent {
+            HeliumTranslateTheme {
+                val vm: TranslatorViewModel = viewModel(factory = viewModelFactory)
+                TranslatorScreen(viewModel = vm)
+            }
+        }
+    }
+}
