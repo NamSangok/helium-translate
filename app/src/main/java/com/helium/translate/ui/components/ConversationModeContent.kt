@@ -35,6 +35,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,7 +59,9 @@ import androidx.compose.ui.unit.dp
 import com.helium.translate.model.ConversationTurn
 import com.helium.translate.model.SpeakerSide
 import com.helium.translate.model.SupportedLanguage
+import com.helium.translate.model.TranslationModelOption
 import com.helium.translate.model.TranslatorUiState
+import java.util.Locale
 
 @Composable
 fun ConversationModeContent(
@@ -66,6 +69,8 @@ fun ConversationModeContent(
     onSelectBottomLanguage: (SupportedLanguage) -> Unit,
     onSelectTopLanguage: (SupportedLanguage) -> Unit,
     onSwapLanguages: () -> Unit,
+    onSelectModelOption: (TranslationModelOption) -> Unit,
+    onToggleQuickNaturalVoice: () -> Unit,
     onMicClick: (SpeakerSide) -> Unit,
     onDraftChange: (String) -> Unit,
     onToggleDraftSpeaker: () -> Unit,
@@ -96,8 +101,34 @@ fun ConversationModeContent(
             onSelectBottomLanguage = onSelectBottomLanguage,
             onSelectTopLanguage = onSelectTopLanguage,
             onSwapLanguages = onSwapLanguages,
-            modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+            modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
         )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TranslationModelOption.entries.forEach { option ->
+                FilterChip(
+                    selected = state.settings.modelOption == option,
+                    onClick = { onSelectModelOption(option) },
+                    label = { Text(option.shortLabel, style = MaterialTheme.typography.labelMedium) },
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            AssistChip(
+                onClick = onToggleQuickNaturalVoice,
+                label = {
+                    Text(
+                        text = if (state.settings.useGeminiNaturalVoice) "✨ AI 음성" else "⚡ 즉시 TTS",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                },
+            )
+        }
 
         if (state.turns.isEmpty() && state.activeListeningSide == null) {
             EmptyConversationHero(
@@ -301,8 +332,11 @@ private fun ConversationTurnCard(
                             )
                         }
                     } else {
+                        val latencyLabel = turn.latencyMs?.let { ms ->
+                            String.format(Locale.US, " · %.1fs", ms / 1000.0)
+                        }.orEmpty()
                         Text(
-                            text = turn.engineLabel,
+                            text = "${turn.engineLabel}$latencyLabel",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

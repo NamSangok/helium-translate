@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.helium.translate.BuildConfig
 import com.helium.translate.model.GeminiVoicePreset
+import com.helium.translate.model.TranslationModelOption
 import com.helium.translate.model.TranslationTone
 import com.helium.translate.model.TranslatorSettings
 import java.util.Locale
@@ -65,6 +66,7 @@ fun SettingsBottomSheet(
     onSave: (TranslatorSettings) -> Unit,
 ) {
     var apiKey by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
+    var modelOption by remember(settings.modelOption) { mutableStateOf(settings.modelOption) }
     var showKey by remember { mutableStateOf(false) }
     var autoSpeak by remember(settings.autoSpeak) { mutableStateOf(settings.autoSpeak) }
     var useGeminiVoice by remember(settings.useGeminiNaturalVoice) {
@@ -101,17 +103,40 @@ fun SettingsBottomSheet(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = "모델: ${BuildConfig.GEMINI_MODEL} · gemini-3.8-flash-lite-tts · gemini-4-live-translate",
+                        text = "선택된 번역 엔진: ${modelOption.modelId} (thinking: ${modelOption.thinkingLevel})",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "SSE 실시간 번역 + Gemini 3.8 자연음성 스트리밍 TTS + Live PCM 통역",
+                        text = "503 혼잡 시 자동 폴백 · Gemini 3.8 자연음성 TTS · Live PCM 통역",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+
+            Text(
+                text = "번역 엔진 속도",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TranslationModelOption.entries.forEach { option ->
+                    FilterChip(
+                        selected = modelOption == option,
+                        onClick = { modelOption = option },
+                        label = { Text(option.shortLabel) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            Text(
+                text = modelOption.description,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             OutlinedTextField(
                 value = apiKey,
@@ -158,7 +183,7 @@ fun SettingsBottomSheet(
 
             SettingToggleRow(
                 title = "Gemini AI 자연음성 사용 (추천)",
-                subtitle = "기계음 대신 gemini-3.8-flash-lite-tts의 원어민급 자연스러운 목소리로 실시간 스트리밍 출력합니다. (오프라인 시 기기 TTS 자동 전환)",
+                subtitle = "기계음 대신 gemini-3.8-flash-lite-tts의 원어민급 자연스러운 목소리로 실시간 스트리밍 출력합니다. (가장 빠른 즉각 발화가 필요하면 끄고 기기 TTS 사용)",
                 checked = useGeminiVoice,
                 onCheckedChange = { useGeminiVoice = it },
             )
@@ -274,6 +299,7 @@ fun SettingsBottomSheet(
                     onSave(
                         TranslatorSettings(
                             apiKey = apiKey.trim(),
+                            modelOption = modelOption,
                             autoSpeak = autoSpeak,
                             useGeminiNaturalVoice = useGeminiVoice,
                             geminiVoice = selectedVoice,

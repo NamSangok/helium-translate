@@ -313,6 +313,8 @@ fun TranslatorScreen(
                         onSelectBottomLanguage = viewModel::selectBottomLanguage,
                         onSelectTopLanguage = viewModel::selectTopLanguage,
                         onSwapLanguages = viewModel::swapLanguages,
+                        onSelectModelOption = viewModel::selectModelOption,
+                        onToggleQuickNaturalVoice = viewModel::toggleQuickNaturalVoice,
                         onMicClick = ::handleMicClick,
                         onDraftChange = viewModel::updateDraftInput,
                         onToggleDraftSpeaker = viewModel::toggleDraftSpeaker,

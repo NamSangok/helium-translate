@@ -59,6 +59,31 @@ enum class GeminiVoicePreset(
     }
 }
 
+enum class TranslationModelOption(
+    val modelId: String,
+    val thinkingLevel: String,
+    val shortLabel: String,
+    val description: String,
+) {
+    FAST_FLASH_LITE(
+        modelId = "gemini-3.5-flash-lite",
+        thinkingLevel = "minimal",
+        shortLabel = "⚡ 초고속",
+        description = "gemini-3.5-flash-lite (thinking: minimal) · 체감 지연 최소화",
+    ),
+    HELIUM(
+        modelId = "gemini-helium",
+        thinkingLevel = "low",
+        shortLabel = "🧠 Helium",
+        description = "gemini-helium (thinking: low) · 503 혼잡 시 초고속 모델 자동 폴백",
+    );
+
+    companion object {
+        fun fromName(name: String?): TranslationModelOption =
+            entries.firstOrNull { it.name == name } ?: FAST_FLASH_LITE
+    }
+}
+
 enum class LiveConnectionState {
     DISCONNECTED,
     CONNECTING,
@@ -78,6 +103,7 @@ data class ConversationTurn(
     val errorMessage: String? = null,
     val isFavorite: Boolean = false,
     val engineLabel: String = "Gemini Helium",
+    val latencyMs: Long? = null,
     val timestampMs: Long = System.currentTimeMillis(),
 )
 
@@ -138,6 +164,7 @@ data class FavoritePhrase(
 
 data class TranslatorSettings(
     val apiKey: String = "",
+    val modelOption: TranslationModelOption = TranslationModelOption.FAST_FLASH_LITE,
     val autoSpeak: Boolean = true,
     val useGeminiNaturalVoice: Boolean = true,
     val geminiVoice: GeminiVoicePreset = GeminiVoicePreset.KORE,

@@ -24,14 +24,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val appContext = applicationContext
+        val sharedHttpClient = GeminiHeliumClient.defaultHttpClient()
         val viewModelFactory = TranslatorViewModel.Factory(
-            translationEngine = GeminiHeliumClient(),
+            translationEngine = GeminiHeliumClient(httpClient = sharedHttpClient),
             settingsStore = SettingsRepository(appContext),
             archiveStore = LocalStorageRepository(appContext.filesDir),
             speechInput = SpeechRecognitionManager(appContext),
             speechOutput = HybridSpeechOutputManager(
                 deviceTts = TextToSpeechManager(appContext),
-                neuralTtsEngine = GeminiTtsClient(),
+                neuralTtsEngine = GeminiTtsClient(httpClient = sharedHttpClient),
             ),
             liveTranslateController = GeminiLiveTranslateClient(LivePcmAudioEngine()),
         )

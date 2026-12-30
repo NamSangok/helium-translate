@@ -270,7 +270,7 @@ class TranslatorViewModel(
             targetLanguage = targetLang,
             sourceText = cleanText,
             isStreaming = true,
-            engineLabel = "Gemini Helium",
+            engineLabel = state.settings.modelOption.shortLabel,
         )
 
         _uiState.update {
@@ -280,10 +280,12 @@ class TranslatorViewModel(
             )
         }
 
+        val startedAtMs = System.currentTimeMillis()
         activeTranslationJob?.cancel()
         activeTranslationJob = viewModelScope.launch {
             val rawOutput = StringBuilder()
             var latestInteractionId = state.activeInteractionId
+            var earlySpoken = false
 
             val request = TranslationRequest(
                 apiKey = state.settings.apiKey,
@@ -294,6 +296,7 @@ class TranslatorViewModel(
                 showPronunciation = state.settings.showPronunciation,
                 keepContext = state.settings.keepContext,
                 previousInteractionId = if (state.settings.keepContext) state.activeInteractionId else null,
+                modelOption = state.settings.modelOption,
             )
 
             translationEngine.streamTranslate(request).collect { event ->
@@ -304,7 +307,8 @@ class TranslatorViewModel(
 
                     is StreamEvent.TextDelta -> {
                         rawOutput.append(event.text)
-                        val parsed = GeminiHeliumSseParser.parseTranslationOutput(rawOutput.toString())
+                        val rawStr = rawOutput.toString()
+                        val parsed = GeminiHeliumSseParser.parseTranslationOutput(rawStr)
                         updateTurn(turn.id) { current ->
                             current.copy(
                                 translatedText = parsed.translation,
@@ -312,6 +316,15 @@ class TranslatorViewModel(
                                 isStreaming = true,
                                 errorMessage = null,
                             )
+                        }
+                        // Early-start TTS as soon as line 1 (translated sentence) finishes before PRON line completes
+                        if (!earlySpoken &&
+                            _uiState.value.settings.autoSpeak &&
+                            rawStr.contains('\n') &&
+                            parsed.translation.isNotBlank()
+                        ) {
+                            earlySpoken = true
+                            speakTurn(turnId = turn.id, text = parsed.translation, language = targetLang)
                         }
                     }
 
@@ -326,6 +339,8 @@ class TranslatorViewModel(
                             pronunciationHint = parsed.pronunciation,
                             targetLang = targetLang,
                             latestInteractionId = latestInteractionId,
+                            latencyMs = System.currentTimeMillis() - startedAtMs,
+                            alreadySpoken = earlySpoken,
                         )
                     }
 
@@ -350,8 +365,33 @@ class TranslatorViewModel(
                     pronunciationHint = parsed.pronunciation,
                     targetLang = targetLang,
                     latestInteractionId = latestInteractionId,
+                    latencyMs = System.currentTimeMillis() - startedAtMs,
+                    alreadySpoken = earlySpoken,
                 )
             }
+        }
+    }
+
+    fun selectModelOption(option: com.helium.translate.model.TranslationModelOption) {
+        val updated = _uiState.value.settings.copy(modelOption = option)
+        _uiState.update {
+            it.copy(
+                settings = updated,
+                activeInteractionId = null,
+            )
+        }
+        viewModelScope.launch {
+            settingsStore.saveSettings(updated)
+        }
+    }
+
+    fun toggleQuickNaturalVoice() {
+        val updated = _uiState.value.settings.copy(
+            useGeminiNaturalVoice = !_uiState.value.settings.useGeminiNaturalVoice,
+        )
+        _uiState.update { it.copy(settings = updated) }
+        viewModelScope.launch {
+            settingsStore.saveSettings(updated)
         }
     }
 
@@ -361,12 +401,15 @@ class TranslatorViewModel(
         pronunciationHint: String?,
         targetLang: SupportedLanguage,
         latestInteractionId: String?,
+        latencyMs: Long,
+        alreadySpoken: Boolean,
     ) {
         updateTurn(turnId) { current ->
             current.copy(
                 translatedText = translatedText,
                 pronunciationHint = pronunciationHint,
                 isStreaming = false,
+                latencyMs = latencyMs,
             )
         }
         if (_uiState.value.settings.keepContext) {
@@ -376,7 +419,7 @@ class TranslatorViewModel(
         if (completed != null && completed.translatedText.isNotBlank()) {
             archiveStore.upsertHistoryRecord(SavedTranslationRecord.fromTurn(completed))
         }
-        if (_uiState.value.settings.autoSpeak && translatedText.isNotBlank()) {
+        if (!alreadySpoken && _uiState.value.settings.autoSpeak && translatedText.isNotBlank()) {
             speakTurn(turnId = turnId, text = translatedText, language = targetLang)
         }
     }

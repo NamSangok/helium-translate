@@ -119,4 +119,52 @@ class GeminiHeliumClientTest {
         val err = events.first() as StreamEvent.Error
         assertTrue(err.message.contains("401"))
     }
+
+    @Test
+    fun automaticallyFallsBackToFastFlashLiteOn503HighDemand() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(503)
+                .setBody("""{"error":{"message":"gemini-helium is currently experiencing high demand"}}"""),
+        )
+        val fallbackSse = buildString {
+            appendLine("event: step.delta")
+            appendLine("""data: {"event_type":"step.delta","index":0,"delta":{"type":"text","text":"Nice to meet you!"}}""")
+            appendLine()
+            appendLine("event: interaction.completed")
+            appendLine("""data: {"event_type":"interaction.completed","interaction":{"id":"int_fast_1","status":"completed"}}""")
+            appendLine()
+        }
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .addHeader("Content-Type", "text/event-stream; charset=utf-8")
+                .setBody(fallbackSse),
+        )
+
+        val events = client.streamTranslate(
+            TranslationRequest(
+                apiKey = "valid-key",
+                sourceText = "만나서 반갑습니다",
+                sourceLanguage = SupportedLanguage.KOREAN,
+                targetLanguage = SupportedLanguage.ENGLISH,
+                tone = TranslationTone.NATURAL,
+                showPronunciation = false,
+                keepContext = true,
+                previousInteractionId = "int_prev",
+                modelOption = com.helium.translate.model.TranslationModelOption.HELIUM,
+            ),
+        ).toList()
+
+        val firstReq = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        val secondReq = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertEquals("gemini-helium", firstReq["model"]?.jsonPrimitive?.content)
+        assertEquals("gemini-3.5-flash-lite", secondReq["model"]?.jsonPrimitive?.content)
+        assertEquals(
+            "minimal",
+            secondReq["generation_config"]?.jsonObject?.get("thinking_level")?.jsonPrimitive?.content,
+        )
+
+        assertTrue(events.any { it == StreamEvent.TextDelta("Nice to meet you!") })
+    }
 }

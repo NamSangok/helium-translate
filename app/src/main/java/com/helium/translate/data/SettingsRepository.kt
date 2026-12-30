@@ -11,6 +11,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.helium.translate.BuildConfig
 import com.helium.translate.model.GeminiVoicePreset
 import com.helium.translate.model.SupportedLanguage
+import com.helium.translate.model.TranslationModelOption
 import com.helium.translate.model.TranslationTone
 import com.helium.translate.model.TranslatorSettings
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,7 @@ class SettingsRepository(private val context: Context) : SettingsStore {
         val storedKey = prefs[KEY_API_KEY].orEmpty()
         TranslatorSettings(
             apiKey = storedKey.ifBlank { BuildConfig.GEMINI_API_KEY },
+            modelOption = TranslationModelOption.fromName(prefs[KEY_MODEL_OPTION]),
             autoSpeak = prefs[KEY_AUTO_SPEAK] ?: true,
             useGeminiNaturalVoice = prefs[KEY_USE_GEMINI_VOICE] ?: true,
             geminiVoice = GeminiVoicePreset.fromVoiceId(prefs[KEY_GEMINI_VOICE]),
@@ -56,6 +58,7 @@ class SettingsRepository(private val context: Context) : SettingsStore {
     override suspend fun saveSettings(settings: TranslatorSettings) {
         context.dataStore.edit { prefs ->
             prefs[KEY_API_KEY] = settings.apiKey.trim()
+            prefs[KEY_MODEL_OPTION] = settings.modelOption.name
             prefs[KEY_AUTO_SPEAK] = settings.autoSpeak
             prefs[KEY_USE_GEMINI_VOICE] = settings.useGeminiNaturalVoice
             prefs[KEY_GEMINI_VOICE] = settings.geminiVoice.voiceId
@@ -77,6 +80,7 @@ class SettingsRepository(private val context: Context) : SettingsStore {
 
     companion object {
         private val KEY_API_KEY = stringPreferencesKey("gemini_api_key")
+        private val KEY_MODEL_OPTION = stringPreferencesKey("translation_model_option")
         private val KEY_AUTO_SPEAK = booleanPreferencesKey("auto_speak")
         private val KEY_USE_GEMINI_VOICE = booleanPreferencesKey("use_gemini_natural_voice")
         private val KEY_GEMINI_VOICE = stringPreferencesKey("gemini_voice_preset")
